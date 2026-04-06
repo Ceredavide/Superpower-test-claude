@@ -1,15 +1,111 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String        @id @default(cuid())
+  email               String        @unique
+  name                String
+  passwordHash        String
+  createdAt           DateTime      @default(now())
+  memberships         GroupMember[]
+  paidExpenses        Expense[]     @relation("PaidBy")
+  createdExpenses     Expense[]     @relation("CreatedBy")
+  settlements         Settlement[]  @relation("Payer")
+  receivedSettlements Settlement[]  @relation("Receiver")
+  expenseSplits       ExpenseSplit[]
+}
+
+model Group {
+  id                 String             @id @default(cuid())
+  name               String
+  currency           String             @default("EUR")
+  createdAt          DateTime           @default(now())
+  members            GroupMember[]
+  expenses           Expense[]
+  settlements        Settlement[]
+  recurringExpenses  RecurringExpense[]
+}
+
+model GroupMember {
+  id       String    @id @default(cuid())
+  userId   String
+  groupId  String
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+  user     User      @relation(fields: [userId], references: [id])
+  group    Group     @relation(fields: [groupId], references: [id])
+
+  @@unique([userId, groupId])
+}
+
+model Expense {
+  id          String       @id @default(cuid())
+  groupId     String
+  title       String
+  amount      Float
+  currency    String       @default("EUR")
+  category    String       @default("Other")
+  date        DateTime
+  paidById    String
+  splitMode   SplitMode    @default(EQUAL)
+  createdById String
+  createdAt   DateTime     @default(now())
+  recurringId String?
+  group       Group        @relation(fields: [groupId], references: [id])
+  paidBy      User         @relation("PaidBy", fields: [paidById], references: [id])
+  createdBy   User         @relation("CreatedBy", fields: [createdById], references: [id])
+  splits      ExpenseSplit[]
+  recurring   RecurringExpense? @relation(fields: [recurringId], references: [id])
+}
+
+model ExpenseSplit {
+  id        String  @id @default(cuid())
+  expenseId String
+  userId    String
+  amount    Float
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id])
+}
+
+enum SplitMode {
+  EQUAL
+  PERCENTAGE
+  EXACT
+  EXCLUDE
+}
+
+model RecurringExpense {
+  id        String    @id @default(cuid())
+  groupId   String
+  interval  Interval
+  nextDue   DateTime
+  paused    Boolean   @default(false)
+  template  Json
+  instances Expense[]
+  group     Group     @relation(fields: [groupId], references: [id])
+}
+
+enum Interval {
+  WEEKLY
+  MONTHLY
+}
+
+model Settlement {
+  id         String   @id @default(cuid())
+  groupId    String
+  payerId    String
+  receiverId String
+  amount     Float
+  currency   String   @default("EUR")
+  paidAt     DateTime @default(now())
+  group      Group    @relation(fields: [groupId], references: [id])
+  payer      User     @relation("Payer", fields: [payerId], references: [id])
+  receiver   User     @relation("Receiver", fields: [receiverId], references: [id])
 }
