@@ -1,6 +1,6 @@
 // Rates: 1 EUR = X units of currency
 // To convert A → B: (amount / RATES[A]) * RATES[B]
-const RATES: Record<string, number> = {
+export const RATES: Record<string, number> = {
   EUR: 1,
   USD: 1.08,
   CHF: 0.95,
