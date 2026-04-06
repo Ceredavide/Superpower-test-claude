@@ -12,10 +12,12 @@ type Expense = {
   paidBy: { id: string; name: string }; splitMode: string; splits: Split[]
   createdById: string
 }
+type RecurringExpense = { id: string; interval: string; paused: boolean; template: Record<string, any> }
 type Group = {
   id: string; name: string; currency: string
   members: Member[]
   expenses: Expense[]
+  recurringExpenses?: RecurringExpense[]
   balances: Record<string, number>
   suggestedTransactions: { fromUserId: string; toUserId: string; amount: number }[]
 }
@@ -143,6 +145,48 @@ export default function GroupPage({ params }: { params: { id: string } }) {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Recurring Expenses */}
+      {group.recurringExpenses && group.recurringExpenses.length > 0 && (
+        <div>
+          <h2 className="font-semibold mb-2">Recurring Expenses</h2>
+          <ul className="space-y-2">
+            {group.recurringExpenses.map(r => (
+              <li key={r.id} className="border rounded p-3 text-sm flex justify-between items-center">
+                <div>
+                  <span className="font-medium">{(r.template as any).title}</span>
+                  <span className="text-gray-500 ml-2">{r.interval.toLowerCase()}</span>
+                  {r.paused && <span className="ml-2 text-yellow-600 text-xs">(paused)</span>}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={async () => {
+                      await fetch(`/api/groups/${params.id}/recurring/${r.id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ paused: !r.paused }),
+                      })
+                      loadGroup()
+                    }}
+                    className="text-xs border px-2 py-1 rounded hover:bg-gray-50"
+                  >
+                    {r.paused ? 'Resume' : 'Pause'}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      await fetch(`/api/groups/${params.id}/recurring/${r.id}`, { method: 'DELETE' })
+                      loadGroup()
+                    }}
+                    className="text-xs text-red-500 border border-red-200 px-2 py-1 rounded hover:bg-red-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

@@ -21,6 +21,8 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
   const [category, setCategory] = useState('Other')
   const [splitMode, setSplitMode] = useState<'EQUAL' | 'PERCENTAGE' | 'EXACT' | 'EXCLUDE'>('EQUAL')
   const [splitInputs, setSplitInputs] = useState<Record<string, { percentage?: string; exactAmount?: string; included?: boolean }>>({})
+  const [isRecurring, setIsRecurring] = useState(false)
+  const [recurringInterval, setRecurringInterval] = useState<'WEEKLY' | 'MONTHLY'>('MONTHLY')
 
   function getSplitInputs() {
     return members.map(m => ({
@@ -35,12 +37,17 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
     e.preventDefault()
     setError('')
     setLoading(true)
-    const res = await fetch(`/api/groups/${groupId}/expenses`, {
+    const endpoint = isRecurring
+      ? `/api/groups/${groupId}/recurring`
+      : `/api/groups/${groupId}/expenses`
+
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title, amount: parseFloat(amount), currency, category, date, paidById,
-        splitMode, splitInputs: getSplitInputs(),
+        title, amount: parseFloat(amount), currency, category, date,
+        paidById, splitMode, splitInputs: getSplitInputs(),
+        ...(isRecurring ? { interval: recurringInterval } : {}),
       }),
     })
     setLoading(false)
@@ -51,7 +58,7 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
     }
     const expense = await res.json()
     onCreated(expense)
-    setTitle(''); setAmount(''); setSplitMode('EQUAL'); setSplitInputs({})
+    setTitle(''); setAmount(''); setSplitMode('EQUAL'); setSplitInputs({}); setIsRecurring(false)
     setOpen(false)
   }
 
@@ -146,6 +153,16 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
       )}
 
       {error && <p className="text-red-500 text-sm">{error}</p>}
+      <div className="flex items-center gap-2">
+        <input type="checkbox" id="recurring" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)} />
+        <label htmlFor="recurring" className="text-sm">Recurring</label>
+        {isRecurring && (
+          <select value={recurringInterval} onChange={e => setRecurringInterval(e.target.value as any)} className="border px-2 py-1 rounded text-sm">
+            <option value="WEEKLY">Weekly</option>
+            <option value="MONTHLY">Monthly</option>
+          </select>
+        )}
+      </div>
       <div className="flex gap-2">
         <button type="submit" disabled={loading} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50">
           {loading ? 'Saving…' : 'Add'}
