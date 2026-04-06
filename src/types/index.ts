@@ -1,4 +1,4 @@
-import type { Expense, ExpenseSplit, Settlement, User, GroupMember, Group } from '@/generated/prisma'
+import type { Expense, ExpenseSplit, User, GroupMember, Group } from '@/generated/prisma'
 
 export type ExpenseWithSplits = Expense & {
   splits: ExpenseSplit[]
