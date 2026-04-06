@@ -73,6 +73,18 @@ export default function GroupPage({ params }: { params: { id: string } }) {
     loadGroup()
   }
 
+  async function leaveGroup() {
+    const myMembership = group!.members.find(m => m.user.id === session?.user.id)
+    if (!myMembership) return
+    const res = await fetch(`/api/groups/${params.id}/members/${myMembership.id}`, { method: 'DELETE' })
+    if (!res.ok) {
+      const data = await res.json()
+      alert(data.error)
+      return
+    }
+    router.push('/groups')
+  }
+
   if (status === 'loading' || !group) return <div className="p-8">Loading…</div>
 
   const memberMap = Object.fromEntries(group.members.map(m => [m.user.id, m.user.name]))
@@ -118,6 +130,9 @@ export default function GroupPage({ params }: { params: { id: string } }) {
           </button>
         </form>
         {inviteError && <p className="text-red-500 text-sm mt-1">{inviteError}</p>}
+        <button onClick={leaveGroup} className="text-red-500 text-xs underline mt-2">
+          Leave group
+        </button>
       </div>
 
       {/* Balances */}
