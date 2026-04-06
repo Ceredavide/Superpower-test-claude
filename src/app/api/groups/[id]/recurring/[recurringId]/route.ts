@@ -11,10 +11,22 @@ export async function PATCH(
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const membership = await prisma.groupMember.findFirst({
+    where: { groupId: params.id, userId: session.user.id, leftAt: null },
+  })
+  if (!membership) return NextResponse.json({ error: 'Not a member' }, { status: 403 })
+
+  const recurring = await prisma.recurringExpense.findUnique({
+    where: { id: params.recurringId },
+  })
+  if (!recurring || recurring.groupId !== params.id) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
   const body = await req.json()
   const { paused, updateTemplate, title, amount, currency, category, paidById, splitMode, splitInputs } = body
 
-  const data: any = {}
+  const data: Record<string, unknown> = {}
   if (typeof paused === 'boolean') data.paused = paused
 
   if (updateTemplate) {
@@ -45,6 +57,18 @@ export async function DELETE(
 ) {
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const membership = await prisma.groupMember.findFirst({
+    where: { groupId: params.id, userId: session.user.id, leftAt: null },
+  })
+  if (!membership) return NextResponse.json({ error: 'Not a member' }, { status: 403 })
+
+  const recurring = await prisma.recurringExpense.findUnique({
+    where: { id: params.recurringId },
+  })
+  if (!recurring || recurring.groupId !== params.id) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
 
   await prisma.recurringExpense.delete({ where: { id: params.recurringId } })
   return new NextResponse(null, { status: 204 })

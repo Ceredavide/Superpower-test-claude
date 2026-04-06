@@ -9,8 +9,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const session = await getServerSession(authOptions)
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const membership = await prisma.groupMember.findFirst({
+    where: { groupId: params.id, userId: session.user.id, leftAt: null },
+  })
+  if (!membership) return NextResponse.json({ error: 'Not a member' }, { status: 403 })
+
   const body = await req.json()
   const { title, amount, currency, category, paidById, splitMode, splitInputs, interval } = body
+
+  if (!['WEEKLY', 'MONTHLY'].includes(interval)) {
+    return NextResponse.json({ error: 'interval must be WEEKLY or MONTHLY' }, { status: 400 })
+  }
 
   let splits: { userId: string; amount: number }[]
   try {
