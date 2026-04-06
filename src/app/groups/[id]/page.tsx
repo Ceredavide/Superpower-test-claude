@@ -82,6 +82,20 @@ export default function GroupPage({ params }: { params: { id: string } }) {
       <div className="flex items-center gap-4">
         <Link href="/groups" className="text-blue-600 underline text-sm">← Groups</Link>
         <h1 className="text-2xl font-bold">{group.name}</h1>
+        <select
+          value={group.currency}
+          onChange={async e => {
+            await fetch(`/api/groups/${params.id}/currency`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ currency: e.target.value }),
+            })
+            loadGroup()
+          }}
+          className="border px-2 py-1 rounded text-sm"
+        >
+          {['EUR', 'USD', 'CHF'].map(c => <option key={c}>{c}</option>)}
+        </select>
         <Link href={`/groups/${params.id}/analytics`} className="ml-auto text-sm text-blue-600 underline">Analytics</Link>
       </div>
 

@@ -21,6 +21,7 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
   const [category, setCategory] = useState('Other')
   const [splitMode, setSplitMode] = useState<'EQUAL' | 'PERCENTAGE' | 'EXACT' | 'EXCLUDE'>('EQUAL')
   const [splitInputs, setSplitInputs] = useState<Record<string, { percentage?: string; exactAmount?: string; included?: boolean }>>({})
+  const [expCurrency, setExpCurrency] = useState(currency)
   const [isRecurring, setIsRecurring] = useState(false)
   const [recurringInterval, setRecurringInterval] = useState<'WEEKLY' | 'MONTHLY'>('MONTHLY')
 
@@ -45,7 +46,7 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title, amount: parseFloat(amount), currency, category, date,
+        title, amount: parseFloat(amount), currency: expCurrency, category, date,
         paidById, splitMode, splitInputs: getSplitInputs(),
         ...(isRecurring ? { interval: recurringInterval } : {}),
       }),
@@ -76,6 +77,9 @@ export default function ExpenseForm({ groupId, members, currency, onCreated }: P
       <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Title" required className="w-full border px-3 py-2 rounded" />
       <div className="flex gap-2">
         <input value={amount} onChange={e => setAmount(e.target.value)} type="number" step="0.01" min="0.01" placeholder="Amount" required className="flex-1 border px-3 py-2 rounded" />
+        <select value={expCurrency} onChange={e => setExpCurrency(e.target.value)} className="border px-2 py-1 rounded text-sm">
+          {['EUR', 'USD', 'CHF'].map(c => <option key={c}>{c}</option>)}
+        </select>
         <input value={date} onChange={e => setDate(e.target.value)} type="date" required className="border px-3 py-2 rounded" />
       </div>
       <div>
