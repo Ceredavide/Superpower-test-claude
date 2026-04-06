@@ -43,6 +43,8 @@ model GroupMember {
   group    Group     @relation(fields: [groupId], references: [id])
 
   @@unique([userId, groupId])
+  @@index([groupId])
+  @@index([userId])
 }
 
 model Expense {
@@ -62,7 +64,10 @@ model Expense {
   paidBy      User         @relation("PaidBy", fields: [paidById], references: [id])
   createdBy   User         @relation("CreatedBy", fields: [createdById], references: [id])
   splits      ExpenseSplit[]
-  recurring   RecurringExpense? @relation(fields: [recurringId], references: [id])
+  recurring   RecurringExpense? @relation(fields: [recurringId], references: [id], onDelete: SetNull)
+
+  @@index([groupId])
+  @@index([paidById])
 }
 
 model ExpenseSplit {
@@ -72,6 +77,9 @@ model ExpenseSplit {
   amount    Float
   expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   user      User    @relation(fields: [userId], references: [id])
+
+  @@index([expenseId])
+  @@index([userId])
 }
 
 enum SplitMode {
@@ -90,6 +98,8 @@ model RecurringExpense {
   template  Json
   instances Expense[]
   group     Group     @relation(fields: [groupId], references: [id])
+
+  @@index([groupId])
 }
 
 enum Interval {
@@ -108,4 +118,6 @@ model Settlement {
   group      Group    @relation(fields: [groupId], references: [id])
   payer      User     @relation("Payer", fields: [payerId], references: [id])
   receiver   User     @relation("Receiver", fields: [receiverId], references: [id])
+
+  @@index([groupId])
 }
